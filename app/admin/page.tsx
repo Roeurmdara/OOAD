@@ -1,15 +1,28 @@
-"use client"
+"use client";
 
-import type React from "react"
-import { useAuth } from "@/lib/auth-context"
-import { useRouter } from "next/navigation"
-import { useState } from "react"
-import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import type React from "react";
+import { useAuth } from "@/lib/auth-context";
+import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Dialog,
   DialogContent,
@@ -17,7 +30,7 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog"
+} from "@/components/ui/dialog";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -27,11 +40,21 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-} from "@/components/ui/alert-dialog"
-import { Users, UserPlus, BookOpen, FileText, CheckCircle, Search, Pencil, Trash2, Shield } from "lucide-react"
-import { useLanguage } from "@/lib/language-context"
-import { LanguageSwitcher } from "@/components/language-switcher"
-import { ProfileDropdown } from "@/components/profile-dropdown"
+} from "@/components/ui/alert-dialog";
+import {
+  Users,
+  UserPlus,
+  BookOpen,
+  FileText,
+  CheckCircle,
+  Search,
+  Pencil,
+  Trash2,
+  Shield,
+} from "lucide-react";
+import { useLanguage } from "@/lib/language-context";
+import { LanguageSwitcher } from "@/components/language-switcher";
+import { ProfileDropdown } from "@/components/profile-dropdown";
 
 export default function AdminPage() {
   const {
@@ -45,138 +68,154 @@ export default function AdminPage() {
     deleteUser,
     deleteGroup,
     logout,
-  } = useAuth()
-  const { t } = useLanguage()
-  const router = useRouter()
+    loading,
+  } = useAuth();
+  const { t } = useLanguage();
+  const router = useRouter();
 
   // Create user form state
-  const [email, setEmail] = useState("")
-  const [password, setPassword] = useState("")
-  const [name, setName] = useState("")
-  const [error, setError] = useState("")
-  const [success, setSuccess] = useState("")
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [name, setName] = useState("");
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
 
   // Edit user dialog state
-  const [editDialogOpen, setEditDialogOpen] = useState(false)
-  const [editingUser, setEditingUser] = useState<any>(null)
-  const [editName, setEditName] = useState("")
-  const [editEmail, setEditEmail] = useState("")
-  const [editPassword, setEditPassword] = useState("")
+  const [editDialogOpen, setEditDialogOpen] = useState(false);
+  const [editingUser, setEditingUser] = useState<any>(null);
+  const [editName, setEditName] = useState("");
+  const [editEmail, setEditEmail] = useState("");
+  const [editPassword, setEditPassword] = useState("");
 
   // Delete confirmation state
-  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
-  const [deletingUserId, setDeletingUserId] = useState<string | null>(null)
-  const [deleteGroupDialogOpen, setDeleteGroupDialogOpen] = useState(false)
-  const [deletingGroupId, setDeletingGroupId] = useState<string | null>(null)
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [deletingUserId, setDeletingUserId] = useState<string | null>(null);
+  const [deleteGroupDialogOpen, setDeleteGroupDialogOpen] = useState(false);
+  const [deletingGroupId, setDeletingGroupId] = useState<string | null>(null);
 
   // Search state
-  const [userSearch, setUserSearch] = useState("")
-  const [groupSearch, setGroupSearch] = useState("")
+  const [userSearch, setUserSearch] = useState("");
+  const [groupSearch, setGroupSearch] = useState("");
 
-  if (!currentUser) {
-    router.push("/")
-    return null
+  useEffect(() => {
+    if (loading) return;
+
+    if (!currentUser) {
+      router.replace("/");
+      return;
+    }
+
+    if (currentUser.role !== "admin") {
+      router.replace("/home");
+    }
+  }, [currentUser, loading, router]);
+
+  if (loading || !currentUser || currentUser.role !== "admin") {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-linear-to-br from-primary/5 via-background to-accent/5">
+        <p className="text-muted-foreground">Redirecting...</p>
+      </div>
+    );
   }
 
-  if (currentUser.role !== "admin") {
-    router.push("/home")
-    return null
-  }
-
-  const handleCreateUser = (e: React.FormEvent) => {
-    e.preventDefault()
-    setError("")
-    setSuccess("")
+  const handleCreateUser = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError("");
+    setSuccess("");
 
     if (!email || !password || !name) {
-      setError("Please fill in all fields")
-      return
+      setError("Please fill in all fields");
+      return;
     }
 
-    const created = createUser(email, password, name, "user")
+    const created = await createUser(email, password, name, "user");
     if (created) {
-      setSuccess(`Account created for ${name}`)
-      setEmail("")
-      setPassword("")
-      setName("")
+      setSuccess(`Account created for ${name}`);
+      setEmail("");
+      setPassword("");
+      setName("");
     } else {
-      setError("Email already exists")
+      setError("Email already exists");
     }
-  }
+  };
 
   const handleEditUser = (user: any) => {
-    setEditingUser(user)
-    setEditName(user.name)
-    setEditEmail(user.email)
-    setEditPassword("")
-    setEditDialogOpen(true)
-  }
+    setEditingUser(user);
+    setEditName(user.name);
+    setEditEmail(user.email);
+    setEditPassword("");
+    setEditDialogOpen(true);
+  };
 
-  const handleSaveEdit = () => {
-    if (!editingUser) return
+  const handleSaveEdit = async () => {
+    if (!editingUser) return;
 
     const updates: any = {
       name: editName,
       email: editEmail,
-    }
+    };
 
     if (editPassword) {
-      updates.password = editPassword
+      updates.password = editPassword;
     }
 
-    const success = updateUser(editingUser.id, updates)
+    const success = await updateUser(editingUser.id, updates);
     if (success) {
-      setEditDialogOpen(false)
-      setEditingUser(null)
+      setEditDialogOpen(false);
+      setEditingUser(null);
     } else {
-      alert("Email already exists")
+      alert("Email already exists");
     }
-  }
+  };
 
   const handleDeleteUser = (userId: string) => {
-    setDeletingUserId(userId)
-    setDeleteDialogOpen(true)
-  }
+    setDeletingUserId(userId);
+    setDeleteDialogOpen(true);
+  };
 
-  const confirmDeleteUser = () => {
+  const confirmDeleteUser = async () => {
     if (deletingUserId) {
-      deleteUser(deletingUserId)
-      setDeleteDialogOpen(false)
-      setDeletingUserId(null)
+      await deleteUser(deletingUserId);
+      setDeleteDialogOpen(false);
+      setDeletingUserId(null);
     }
-  }
+  };
 
   const handleDeleteGroup = (groupId: string) => {
-    setDeletingGroupId(groupId)
-    setDeleteGroupDialogOpen(true)
-  }
+    setDeletingGroupId(groupId);
+    setDeleteGroupDialogOpen(true);
+  };
 
-  const confirmDeleteGroup = () => {
+  const confirmDeleteGroup = async () => {
     if (deletingGroupId) {
-      deleteGroup(deletingGroupId)
-      setDeleteGroupDialogOpen(false)
-      setDeletingGroupId(null)
+      await deleteGroup(deletingGroupId);
+      setDeleteGroupDialogOpen(false);
+      setDeletingGroupId(null);
     }
-  }
+  };
 
-  const handleLogout = () => {
-    logout()
-    router.push("/")
-  }
+  const handleLogout = async () => {
+    await logout();
+    router.push("/");
+  };
 
-  const regularUsers = users.filter((u) => u.role !== "admin")
+  const regularUsers = users.filter((u) => u.role !== "admin");
   const filteredUsers = regularUsers.filter(
     (u) =>
       u.name.toLowerCase().includes(userSearch.toLowerCase()) ||
-      u.email.toLowerCase().includes(userSearch.toLowerCase()),
-  )
+      u.email.toLowerCase().includes(userSearch.toLowerCase())
+  );
 
-  const filteredGroups = groups.filter((g) => g.name.toLowerCase().includes(groupSearch.toLowerCase()))
+  const filteredGroups = groups.filter((g) =>
+    g.name.toLowerCase().includes(groupSearch.toLowerCase())
+  );
 
   // Calculate statistics
-  const totalAssignments = assignments.length
-  const totalSubmissions = submissions.length
-  const gradedSubmissions = submissions.filter((s) => s.grade !== undefined).length
+  const totalAssignments = assignments.length;
+  const totalSubmissions = submissions.length;
+  const gradedSubmissions = submissions.filter(
+    (s) => s.grade !== undefined
+  ).length;
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-primary/5 via-background to-accent/5">
@@ -188,7 +227,9 @@ export default function AdminPage() {
             </div>
             <div>
               <h1 className="text-xl font-semibold">{t("admin")}</h1>
-              <p className="text-sm text-muted-foreground">{currentUser.name}</p>
+              <p className="text-sm text-muted-foreground">
+                {currentUser.name}
+              </p>
             </div>
           </div>
           <div className="flex items-center gap-2">
@@ -237,7 +278,9 @@ export default function AdminPage() {
               <CardTitle className="text-3xl">
                 {gradedSubmissions}/{totalSubmissions}
               </CardTitle>
-              <p className="text-xs text-muted-foreground mt-1">{t("graded")}</p>
+              <p className="text-xs text-muted-foreground mt-1">
+                {t("graded")}
+              </p>
             </CardHeader>
           </Card>
         </div>
@@ -274,30 +317,45 @@ export default function AdminPage() {
                         <TableHead>{t("fullName")}</TableHead>
                         <TableHead>{t("email")}</TableHead>
                         <TableHead>{t("created")}</TableHead>
-                        <TableHead className="text-right">{t("actions")}</TableHead>
+                        <TableHead className="text-right">
+                          {t("actions")}
+                        </TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
                       {filteredUsers.length === 0 ? (
                         <TableRow>
-                          <TableCell colSpan={4} className="text-center text-muted-foreground">
+                          <TableCell
+                            colSpan={4}
+                            className="text-center text-muted-foreground"
+                          >
                             {userSearch ? t("noUsersFound") : t("noUsersYet")}
                           </TableCell>
                         </TableRow>
                       ) : (
                         filteredUsers.map((user) => (
                           <TableRow key={user.id}>
-                            <TableCell className="font-medium">{user.name}</TableCell>
+                            <TableCell className="font-medium">
+                              {user.name}
+                            </TableCell>
                             <TableCell>{user.email}</TableCell>
                             <TableCell className="text-muted-foreground">
                               {new Date(user.createdAt).toLocaleDateString()}
                             </TableCell>
                             <TableCell className="text-right">
                               <div className="flex items-center justify-end gap-2">
-                                <Button variant="ghost" size="sm" onClick={() => handleEditUser(user)}>
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => handleEditUser(user)}
+                                >
                                   <Pencil className="w-4 h-4" />
                                 </Button>
-                                <Button variant="ghost" size="sm" onClick={() => handleDeleteUser(user.id)}>
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => handleDeleteUser(user.id)}
+                                >
                                   <Trash2 className="w-4 h-4 text-destructive" />
                                 </Button>
                               </div>
@@ -338,36 +396,57 @@ export default function AdminPage() {
                         <TableHead>{t("teacher")}</TableHead>
                         <TableHead>{t("members")}</TableHead>
                         <TableHead>{t("assignments")}</TableHead>
-                        <TableHead className="text-right">{t("actions")}</TableHead>
+                        <TableHead className="text-right">
+                          {t("actions")}
+                        </TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
                       {filteredGroups.length === 0 ? (
                         <TableRow>
-                          <TableCell colSpan={6} className="text-center text-muted-foreground">
-                            {groupSearch ? t("noGroupsFound") : t("noGroupsYet")}
+                          <TableCell
+                            colSpan={6}
+                            className="text-center text-muted-foreground"
+                          >
+                            {groupSearch
+                              ? t("noGroupsFound")
+                              : t("noGroupsYet")}
                           </TableCell>
                         </TableRow>
                       ) : (
                         filteredGroups.map((group) => {
-                          const teacher = users.find((u) => u.id === group.createdBy)
-                          const groupAssignments = assignments.filter((a) => a.groupId === group.id)
+                          const teacher = users.find(
+                            (u) => u.id === group.createdBy
+                          );
+                          const groupAssignments = assignments.filter(
+                            (a) => a.groupId === group.id
+                          );
                           return (
                             <TableRow key={group.id}>
-                              <TableCell className="font-medium">{group.name}</TableCell>
-                              <TableCell>
-                                <code className="px-2 py-1 bg-muted rounded text-sm">{group.code}</code>
+                              <TableCell className="font-medium">
+                                {group.name}
                               </TableCell>
-                              <TableCell>{teacher?.name || "Unknown"}</TableCell>
+                              <TableCell>
+                                <code className="px-2 py-1 bg-muted rounded text-sm">
+                                  {group.code}
+                                </code>
+                              </TableCell>
+                              <TableCell>
+                                {teacher?.name || "Unknown"}
+                              </TableCell>
                               <TableCell>{group.members.length}</TableCell>
                               <TableCell>{groupAssignments.length}</TableCell>
                               <TableCell className="text-right">
-                                <Button variant="ghost" size="sm" onClick={() => handleDeleteGroup(group.id)}>
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => handleDeleteGroup(group.id)}
+                                >
                                   <Trash2 className="w-4 h-4 text-destructive" />
                                 </Button>
                               </TableCell>
                             </TableRow>
-                          )
+                          );
                         })
                       )}
                     </TableBody>
@@ -388,10 +467,18 @@ export default function AdminPage() {
                 <CardDescription>{t("addNewUsers")}</CardDescription>
               </CardHeader>
               <CardContent>
-                <form onSubmit={handleCreateUser} className="space-y-4 max-w-md">
+                <form
+                  onSubmit={handleCreateUser}
+                  className="space-y-4 max-w-md"
+                >
                   <div className="space-y-2">
                     <Label htmlFor="name">{t("fullName")}</Label>
-                    <Input id="name" placeholder="John Doe" value={name} onChange={(e) => setName(e.target.value)} />
+                    <Input
+                      id="name"
+                      placeholder="John Doe"
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                    />
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="email">{t("email")}</Label>
@@ -439,16 +526,27 @@ export default function AdminPage() {
         <DialogContent>
           <DialogHeader>
             <DialogTitle>{t("edit")}</DialogTitle>
-            <DialogDescription>{t("leavePasswordBlankToKeepCurrent")}</DialogDescription>
+            <DialogDescription>
+              {t("leavePasswordBlankToKeepCurrent")}
+            </DialogDescription>
           </DialogHeader>
           <div className="space-y-4 py-4">
             <div className="space-y-2">
               <Label htmlFor="edit-name">{t("fullName")}</Label>
-              <Input id="edit-name" value={editName} onChange={(e) => setEditName(e.target.value)} />
+              <Input
+                id="edit-name"
+                value={editName}
+                onChange={(e) => setEditName(e.target.value)}
+              />
             </div>
             <div className="space-y-2">
               <Label htmlFor="edit-email">{t("email")}</Label>
-              <Input id="edit-email" type="email" value={editEmail} onChange={(e) => setEditEmail(e.target.value)} />
+              <Input
+                id="edit-email"
+                type="email"
+                value={editEmail}
+                onChange={(e) => setEditEmail(e.target.value)}
+              />
             </div>
             <div className="space-y-2">
               <Label htmlFor="edit-password">{t("newPasswordOptional")}</Label>
@@ -475,11 +573,16 @@ export default function AdminPage() {
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>{t("confirmDelete")}</AlertDialogTitle>
-            <AlertDialogDescription>{t("deleteUserWarning")}</AlertDialogDescription>
+            <AlertDialogDescription>
+              {t("deleteUserWarning")}
+            </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>{t("cancel")}</AlertDialogCancel>
-            <AlertDialogAction onClick={confirmDeleteUser} className="bg-destructive text-destructive-foreground">
+            <AlertDialogAction
+              onClick={confirmDeleteUser}
+              className="bg-destructive text-destructive-foreground"
+            >
               {t("delete")}
             </AlertDialogAction>
           </AlertDialogFooter>
@@ -487,20 +590,28 @@ export default function AdminPage() {
       </AlertDialog>
 
       {/* Delete Group Confirmation */}
-      <AlertDialog open={deleteGroupDialogOpen} onOpenChange={setDeleteGroupDialogOpen}>
+      <AlertDialog
+        open={deleteGroupDialogOpen}
+        onOpenChange={setDeleteGroupDialogOpen}
+      >
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>{t("confirmDelete")}</AlertDialogTitle>
-            <AlertDialogDescription>{t("deleteGroupWarning")}</AlertDialogDescription>
+            <AlertDialogDescription>
+              {t("deleteGroupWarning")}
+            </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>{t("cancel")}</AlertDialogCancel>
-            <AlertDialogAction onClick={confirmDeleteGroup} className="bg-destructive text-destructive-foreground">
+            <AlertDialogAction
+              onClick={confirmDeleteGroup}
+              className="bg-destructive text-destructive-foreground"
+            >
               {t("delete")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
     </div>
-  )
+  );
 }

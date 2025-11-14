@@ -1,74 +1,76 @@
-"use client"
+"use client";
 
-import type React from "react"
+import type React from "react";
 
-import { useState } from "react"
-import { useAuth } from "@/lib/auth-context"
-import { useLanguage } from "@/lib/language-context"
-import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { GraduationCap } from "lucide-react"
-import { useRouter } from "next/navigation"
-import { LanguageSwitcher } from "@/components/language-switcher"
-import { useEffect } from "react"
+import { useState } from "react";
+import { useAuth } from "@/lib/auth-context";
+import { useLanguage } from "@/lib/language-context";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { GraduationCap } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { LanguageSwitcher } from "@/components/language-switcher";
+import { useEffect } from "react";
 
 export default function LoginPage() {
-  const [email, setEmail] = useState("")
-  const [password, setPassword] = useState("")
-  const [name, setName] = useState("")
-  const [error, setError] = useState("")
-  const { login, register, currentUser } = useAuth()
-  const { t } = useLanguage()
-  const router = useRouter()
- useEffect(() => {
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [name, setName] = useState("");
+  const [error, setError] = useState("");
+  const { login, register, currentUser } = useAuth();
+  const { t } = useLanguage();
+  const router = useRouter();
+  useEffect(() => {
     if (currentUser) {
       if (currentUser.role === "admin") {
-        router.push("/admin")
+        router.push("/admin");
       } else {
-        router.push("/home")
+        router.push("/home");
       }
     }
-  }, [currentUser, router])
+  }, [currentUser, router]);
 
   // Don’t render login form if redirecting
-  if (currentUser) return null
+  if (currentUser) return null;
 
-  const handleLogin = (e: React.FormEvent) => {
-    e.preventDefault()
-    setError("")
+  const handleLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError("");
 
     if (!email || !password) {
-      setError(t("pleaseEnterBothEmailAndPassword"))
-      return
+      setError(t("pleaseEnterBothEmailAndPassword"));
+      return;
     }
 
-    const success = login(email, password)
-    if (success) {
-      return
-    } else {
-      setError(t("invalidEmailOrPassword"))
+    const success = await login(email, password);
+    if (!success) {
+      setError(t("invalidEmailOrPassword"));
     }
-  }
+  };
 
-  const handleRegister = (e: React.FormEvent) => {
-    e.preventDefault()
-    setError("")
+  const handleRegister = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError("");
 
     if (!email || !password || !name) {
-      setError(t("pleaseFillInAllFields"))
-      return
+      setError(t("pleaseFillInAllFields"));
+      return;
     }
 
-    const success = register(email, password, name)
-    if (success) {
-      router.push("/home")
-    } else {
-      setError(t("emailAlreadyExists"))
+    const success = await register(email, password, name);
+    if (!success) {
+      setError(t("emailAlreadyExists"));
     }
-  }
+  };
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-primary/5 via-background to-accent/5 p-4">
@@ -83,7 +85,9 @@ export default function LoginPage() {
           </div>
           <div>
             <CardTitle className="text-2xl">{t("classroomPortal")}</CardTitle>
-            <CardDescription className="text-balance">{t("createGroupsShareAssignments")}</CardDescription>
+            <CardDescription className="text-balance">
+              {t("createGroupsShareAssignments")}
+            </CardDescription>
           </div>
         </CardHeader>
         <CardContent>
@@ -177,5 +181,5 @@ export default function LoginPage() {
         </CardContent>
       </Card>
     </div>
-  )
+  );
 }
